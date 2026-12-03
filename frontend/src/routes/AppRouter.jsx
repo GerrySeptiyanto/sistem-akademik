@@ -4,6 +4,7 @@ import { DEFAULT_ROUTE_BY_ROLE, ROLES } from '../config/navigation';
 import { useAuth } from '../hooks/useAuth';
 import { AdminDashboardPage } from '../pages/admin/AdminDashboardPage';
 import { DosenManagementPage } from '../pages/admin/DosenManagementPage';
+import { FakultasManagementPage } from '../pages/admin/FakultasManagementPage';
 import { JadwalKrsManagementPage } from '../pages/admin/JadwalKrsManagementPage';
 import { KelasManagementPage } from '../pages/admin/KelasManagementPage';
 import { MahasiswaManagementPage } from '../pages/admin/MahasiswaManagementPage';
@@ -52,6 +53,7 @@ export function AppRouter() {
           <Route element={<RoleRoute allowedRoles={[ROLES.ADMIN]} />}>
             <Route path="/admin/dashboard" element={<AdminDashboardPage />} />
             <Route path="/admin/users" element={<UserManagementPage />} />
+            <Route path="/admin/fakultas" element={<FakultasManagementPage />} />
             <Route path="/admin/prodi" element={<ProdiManagementPage />} />
             <Route path="/admin/mahasiswa" element={<MahasiswaManagementPage />} />
             <Route path="/admin/dosen" element={<DosenManagementPage />} />

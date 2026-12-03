@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Building2,
   Calendar,
   CalendarClock,
   CheckSquare,
@@ -47,6 +48,7 @@ export const NAVIGATION_BY_ROLE = {
       section: 'Pengguna & Civitas',
       items: [
         { label: 'Manajemen User', path: '/admin/users', icon: Users },
+        { label: 'Fakultas', path: '/admin/fakultas', icon: Building2 },
         { label: 'Program Studi', path: '/admin/prodi', icon: School },
         { label: 'Mahasiswa', path: '/admin/mahasiswa', icon: GraduationCap },
         { label: 'Dosen', path: '/admin/dosen', icon: UserCheck },

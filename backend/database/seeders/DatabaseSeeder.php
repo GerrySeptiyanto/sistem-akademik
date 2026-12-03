@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call([
             SkalaNilaiSeeder::class,
+            FakultasSeeder::class,
             ProdiSeeder::class,
             PeriodeSeeder::class,
             AkademikSampleSeeder::class,

@@ -20,6 +20,8 @@ export const ENDPOINTS = {
     dashboard: '/admin/dashboard',
     users: '/admin/users',
     userDetail: (id) => `/admin/users/${id}`,
+    fakultas: '/admin/fakultas',
+    fakultasDetail: (id) => `/admin/fakultas/${id}`,
     prodi: '/admin/prodi',
     prodiDetail: (id) => `/admin/prodi/${id}`,
     mahasiswa: '/admin/mahasiswa',

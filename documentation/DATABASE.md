@@ -6,10 +6,11 @@ Dokumen ini menjelaskan rancangan skema database, relasi Eloquent, aturan integr
 
 ## 1. Ringkasan Arsitektur Database
 
-Skema database mengimplementasikan **13 entitas** berdasarkan SRS Sistem Akademik v1.0:
+Skema database mengimplementasikan **13 entitas** berdasarkan SRS Sistem Akademik v1.0 ditambah entitas **`fakultas`** sesuai Ketentuan Tugas Rancang PBP 2026:
 
 1. `users` (`USER`) — Akun autentikasi & peran (`admin`, `dosen`, `mahasiswa`)
-2. `prodi` (`PRODI`) — Program studi
+2. `fakultas` (`FAKULTAS`) — Fakultas sebagai induk program studi
+3. `prodi` (`PRODI`) — Program studi (terhubung N:1 ke `fakultas`)
 3. `mahasiswa` (`MAHASISWA`) — Profil mahasiswa (terhubung 1:1 ke `users`)
 4. `dosen` (`DOSEN`) — Profil dosen (terhubung 1:1 ke `users`)
 5. `matakuliah` (`MATAKULIAH`) — Daftar mata kuliah per prodi
@@ -38,6 +39,7 @@ Skema database mengimplementasikan **13 entitas** berdasarkan SRS Sistem Akademi
 erDiagram
     users ||--o| mahasiswa : "punya akun (1:0..1)"
     users ||--o| dosen : "punya akun (1:0..1)"
+    fakultas ||--o{ prodi : "menaungi (1:N)"
     prodi ||--o{ mahasiswa : "menaungi (1:N)"
     prodi ||--o{ matakuliah : "memiliki (1:N)"
     mahasiswa ||--o{ krs : "mengisi (1:N)"
@@ -59,8 +61,14 @@ erDiagram
         varchar password
         varchar role
     }
+    fakultas {
+        bigint id PK
+        varchar kode_fakultas UK
+        varchar nama_fakultas
+    }
     prodi {
         bigint id_prodi PK
+        bigint fakultas_id FK
         varchar kode_prodi UK
         varchar nama_prodi
     }
@@ -160,7 +168,8 @@ erDiagram
 | Tabel | Primary Key | Foreign Key (`ON DELETE RESTRICT`) | Unique & Partial Index | Check / Trigger Utama |
 |---|---|---|---|---|
 | `users` | `id_user` | — | `UNIQUE (username)` | `role IN ('admin','dosen','mahasiswa')` |
-| `prodi` | `id_prodi` | — | `UNIQUE (kode_prodi)` | — |
+| `fakultas` | `id` | — | `UNIQUE (kode_fakultas)` | — |
+| `prodi` | `id_prodi` | `fakultas_id -> fakultas(id)` | `UNIQUE (kode_prodi)` | — |
 | `mahasiswa` | `id_mahasiswa` | `id_user -> users`, `id_prodi -> prodi` | `UNIQUE (id_user)`, `UNIQUE (nim)` | — |
 | `dosen` | `id_dosen` | `id_user -> users` | `UNIQUE (id_user)`, `UNIQUE (nidn)` | — |
 | `matakuliah` | `id_matakuliah` | `id_prodi -> prodi` | `UNIQUE (kode_matakuliah)` | `sks > 0`, `semester_standar > 0` |
@@ -192,14 +201,17 @@ erDiagram
 - `2026_12_03_000011_create_nilai_table.php`
 - `2026_12_03_000012_create_skala_nilai_table.php`
 - `2026_12_03_000013_create_postgresql_integrity_triggers.php`
+- `2026_12_03_000014_create_fakultas_table.php`
+- `2026_12_03_000015_add_fakultas_id_to_prodi_table.php`
 
 ### Eloquent Models (`backend/app/Models/`)
-- `User`, `Prodi`, `Mahasiswa`, `Dosen`, `Matakuliah`, `Periode`, `Kelas`, `Krs`, `KrsDetail`, `Pertemuan`, `Absensi`, `Nilai`, `SkalaNilai`
+- `User`, `Fakultas`, `Prodi`, `Mahasiswa`, `Dosen`, `Matakuliah`, `Periode`, `Kelas`, `Krs`, `KrsDetail`, `Pertemuan`, `Absensi`, `Nilai`, `SkalaNilai`
 
 ### Seeders (`backend/database/seeders/`)
 - `DatabaseSeeder.php` (memanggil seluruh seeder di bawah)
 - `SkalaNilaiSeeder.php` (skala `A` s.d. `E`)
-- `ProdiSeeder.php` (`TI`, `SI`)
+- `FakultasSeeder.php` (`FTI`, `FEB`)
+- `ProdiSeeder.php` (`TI`, `SI` terhubung ke `FTI`)
 - `PeriodeSeeder.php` (`2025/2026` genap non-aktif, `2026/2027` ganjil aktif)
 - `AkademikSampleSeeder.php` (akun contoh Admin, Dosen, Mahasiswa, Mata Kuliah, Kelas, KRS, Pertemuan, Absensi, Nilai)
 

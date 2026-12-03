@@ -19,10 +19,15 @@ export function createInitialMockDatabase() {
       { id_user: 6, username: '0618089102', password: 'password123', role: 'dosen' },
     ],
 
+    fakultas: [
+      { id: 1, kode_fakultas: 'FTI', nama_fakultas: 'Fakultas Teknologi Informasi' },
+      { id: 2, kode_fakultas: 'FEB', nama_fakultas: 'Fakultas Ekonomika dan Bisnis' },
+    ],
+
     prodi: [
-      { id_prodi: 1, kode_prodi: 'TI', nama_prodi: 'Teknik Informatika' },
-      { id_prodi: 2, kode_prodi: 'SI', nama_prodi: 'Sistem Informasi' },
-      { id_prodi: 3, kode_prodi: 'DKV', nama_prodi: 'Desain Komunikasi Visual' },
+      { id_prodi: 1, fakultas_id: 1, kode_prodi: 'TI', nama_prodi: 'Teknik Informatika' },
+      { id_prodi: 2, fakultas_id: 1, kode_prodi: 'SI', nama_prodi: 'Sistem Informasi' },
+      { id_prodi: 3, fakultas_id: 1, kode_prodi: 'DKV', nama_prodi: 'Desain Komunikasi Visual' },
     ],
 
     mahasiswa: [

@@ -4,14 +4,20 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['kode_prodi', 'nama_prodi'])]
+#[Fillable(['fakultas_id', 'kode_prodi', 'nama_prodi'])]
 class Prodi extends Model
 {
     protected $table = 'prodi';
 
     protected $primaryKey = 'id_prodi';
+
+    public function fakultas(): BelongsTo
+    {
+        return $this->belongsTo(Fakultas::class, 'fakultas_id', 'id');
+    }
 
     public function mahasiswa(): HasMany
     {

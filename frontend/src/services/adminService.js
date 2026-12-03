@@ -36,6 +36,11 @@ export const adminService = {
   },
 
   users: createResourceService(ENDPOINTS.admin.users, ENDPOINTS.admin.userDetail, 'Users'),
+  fakultas: createResourceService(
+    ENDPOINTS.admin.fakultas,
+    ENDPOINTS.admin.fakultasDetail,
+    'Fakultas',
+  ),
   prodi: createResourceService(ENDPOINTS.admin.prodi, ENDPOINTS.admin.prodiDetail, 'Prodi'),
   mahasiswa: createResourceService(
     ENDPOINTS.admin.mahasiswa,

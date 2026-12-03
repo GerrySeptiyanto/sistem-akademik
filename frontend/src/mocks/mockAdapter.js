@@ -31,7 +31,26 @@ function appError(status, message, fieldErrors = {}) {
 function loadDb() {
   try {
     const raw = localStorage.getItem(MOCK_DB_KEY);
-    if (raw) return JSON.parse(raw);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      let mutated = false;
+      if (!Array.isArray(parsed.fakultas) || parsed.fakultas.length === 0) {
+        parsed.fakultas = createInitialMockDatabase().fakultas;
+        mutated = true;
+      }
+      if (Array.isArray(parsed.prodi)) {
+        const defaultFakultasId = parsed.fakultas[0]?.id ?? 1;
+        parsed.prodi = parsed.prodi.map((p) => {
+          if (!p.fakultas_id) {
+            mutated = true;
+            return { ...p, fakultas_id: defaultFakultasId };
+          }
+          return p;
+        });
+      }
+      if (mutated) saveDb(parsed);
+      return parsed;
+    }
   } catch {
     // Abaikan error parse storage dan gunakan seed awal
   }
@@ -259,28 +278,107 @@ export const mockAdapter = {
     return { message: 'User berhasil dihapus.' };
   },
 
+  // Kelola Fakultas
+  async getFakultas() {
+    await delay();
+    const db = loadDb();
+    requireRole(db, ['admin']);
+    return db.fakultas.map((f) => ({
+      ...f,
+      jumlah_prodi: db.prodi.filter((p) => Number(p.fakultas_id) === Number(f.id)).length,
+    }));
+  },
+
+  async createFakultas(payload) {
+    await delay();
+    const db = loadDb();
+    requireRole(db, ['admin']);
+    const kode = String(payload.kode_fakultas || '').trim().toUpperCase();
+    const nama = String(payload.nama_fakultas || '').trim();
+    if (db.fakultas.some((f) => f.kode_fakultas.toUpperCase() === kode)) {
+      throw appError(422, 'Kode fakultas sudah terdaftar.', {
+        kode_fakultas: 'Kode fakultas harus unik.',
+      });
+    }
+    const created = { id: nextId(db.fakultas, 'id'), kode_fakultas: kode, nama_fakultas: nama };
+    db.fakultas.push(created);
+    saveDb(db);
+    return created;
+  },
+
+  async updateFakultas(id, payload) {
+    await delay();
+    const db = loadDb();
+    requireRole(db, ['admin']);
+    const idx = db.fakultas.findIndex((f) => f.id === Number(id));
+    if (idx === -1) throw appError(404, 'Fakultas tidak ditemukan.');
+    const kode = String(payload.kode_fakultas || '').trim().toUpperCase();
+    if (db.fakultas.some((f) => f.kode_fakultas.toUpperCase() === kode && f.id !== Number(id))) {
+      throw appError(422, 'Kode fakultas sudah terdaftar.', {
+        kode_fakultas: 'Kode fakultas harus unik.',
+      });
+    }
+    db.fakultas[idx] = {
+      ...db.fakultas[idx],
+      kode_fakultas: kode,
+      nama_fakultas: String(payload.nama_fakultas || '').trim(),
+    };
+    saveDb(db);
+    return db.fakultas[idx];
+  },
+
+  async deleteFakultas(id) {
+    await delay();
+    const db = loadDb();
+    requireRole(db, ['admin']);
+    const numId = Number(id);
+    if (db.prodi.some((p) => Number(p.fakultas_id) === numId)) {
+      throw appError(
+        409,
+        'Fakultas tidak dapat dihapus karena masih memiliki program studi yang terhubung.',
+      );
+    }
+    db.fakultas = db.fakultas.filter((f) => f.id !== numId);
+    saveDb(db);
+    return { message: 'Data fakultas berhasil dihapus.' };
+  },
+
   // UC-A02: Kelola Prodi
   async getProdi() {
     await delay();
     const db = loadDb();
     requireRole(db, ['admin']);
-    return db.prodi.map((p) => ({
-      ...p,
-      jumlah_mahasiswa: db.mahasiswa.filter((m) => m.id_prodi === p.id_prodi).length,
-      jumlah_matakuliah: db.matakuliah.filter((mk) => mk.id_prodi === p.id_prodi).length,
-    }));
+    return db.prodi.map((p) => {
+      const fak = db.fakultas.find((f) => Number(f.id) === Number(p.fakultas_id));
+      return {
+        ...p,
+        kode_fakultas: fak?.kode_fakultas || '-',
+        nama_fakultas: fak?.nama_fakultas || '-',
+        jumlah_mahasiswa: db.mahasiswa.filter((m) => m.id_prodi === p.id_prodi).length,
+        jumlah_matakuliah: db.matakuliah.filter((mk) => mk.id_prodi === p.id_prodi).length,
+      };
+    });
   },
 
   async createProdi(payload) {
     await delay();
     const db = loadDb();
     requireRole(db, ['admin']);
+    const fakultasId = Number(payload.fakultas_id);
+    if (!db.fakultas.some((f) => Number(f.id) === fakultasId)) {
+      throw appError(422, 'Fakultas tidak valid.', { fakultas_id: 'Fakultas wajib dipilih.' });
+    }
     const kode = String(payload.kode_prodi || '').trim().toUpperCase();
     const nama = String(payload.nama_prodi || '').trim();
     if (db.prodi.some((p) => p.kode_prodi.toUpperCase() === kode)) {
       throw appError(422, 'Kode prodi sudah terdaftar.', { kode_prodi: 'Kode prodi harus unik.' });
     }
-    const created = { id_prodi: nextId(db.prodi, 'id_prodi'), kode_prodi: kode, nama_prodi: nama };
+    const created = {
+      id_prodi: nextId(db.prodi, 'id_prodi'),
+      fakultas_id: fakultasId,
+      kode_prodi: kode,
+      nama_prodi: nama,
+    };
     db.prodi.push(created);
     saveDb(db);
     return created;
@@ -292,11 +390,20 @@ export const mockAdapter = {
     requireRole(db, ['admin']);
     const idx = db.prodi.findIndex((p) => p.id_prodi === Number(id));
     if (idx === -1) throw appError(404, 'Program studi tidak ditemukan.');
+    const fakultasId = Number(payload.fakultas_id);
+    if (!db.fakultas.some((f) => Number(f.id) === fakultasId)) {
+      throw appError(422, 'Fakultas tidak valid.', { fakultas_id: 'Fakultas wajib dipilih.' });
+    }
     const kode = String(payload.kode_prodi || '').trim().toUpperCase();
     if (db.prodi.some((p) => p.kode_prodi.toUpperCase() === kode && p.id_prodi !== Number(id))) {
       throw appError(422, 'Kode prodi sudah terdaftar.', { kode_prodi: 'Kode prodi harus unik.' });
     }
-    db.prodi[idx] = { ...db.prodi[idx], kode_prodi: kode, nama_prodi: String(payload.nama_prodi || '').trim() };
+    db.prodi[idx] = {
+      ...db.prodi[idx],
+      fakultas_id: fakultasId,
+      kode_prodi: kode,
+      nama_prodi: String(payload.nama_prodi || '').trim(),
+    };
     saveDb(db);
     return db.prodi[idx];
   },
