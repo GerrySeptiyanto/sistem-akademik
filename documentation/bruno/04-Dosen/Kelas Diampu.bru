@@ -1,0 +1,19 @@
+meta {
+  name: Kelas Diampu
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{baseUrl}}/dosen/kelas
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Accept: application/json
+}

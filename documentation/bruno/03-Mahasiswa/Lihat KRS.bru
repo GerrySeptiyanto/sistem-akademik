@@ -1,0 +1,19 @@
+meta {
+  name: Lihat KRS
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/mahasiswa/krs
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Accept: application/json
+}
