@@ -1,0 +1,19 @@
+meta {
+  name: List Kelas Admin
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/admin/kelas
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Accept: application/json
+}

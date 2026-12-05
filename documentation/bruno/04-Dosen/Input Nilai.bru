@@ -1,0 +1,32 @@
+meta {
+  name: Input Nilai
+  type: http
+  seq: 5
+}
+
+post {
+  url: {{baseUrl}}/dosen/kelas/1/nilai
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Accept: application/json
+}
+
+body:json {
+  {
+    "nilai": [
+      {
+        "id_krs_detail": 1,
+        "nilai_tugas": 90,
+        "nilai_uts": 86,
+        "nilai_uas": 88
+      }
+    ]
+  }
+}

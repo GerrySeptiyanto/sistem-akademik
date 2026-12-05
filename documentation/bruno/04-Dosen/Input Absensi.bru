@@ -1,0 +1,30 @@
+meta {
+  name: Input Absensi
+  type: http
+  seq: 4
+}
+
+post {
+  url: {{baseUrl}}/dosen/kelas/1/pertemuan/1/absensi
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Accept: application/json
+}
+
+body:json {
+  {
+    "absensi": [
+      {
+        "id_krs_detail": 1,
+        "status": "hadir"
+      }
+    ]
+  }
+}

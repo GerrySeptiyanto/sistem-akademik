@@ -1,0 +1,19 @@
+meta {
+  name: Peserta Kelas
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/dosen/kelas/1/peserta
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Accept: application/json
+}

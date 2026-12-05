@@ -1,0 +1,25 @@
+meta {
+  name: Ambil Kelas
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/mahasiswa/krs/ambil
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Accept: application/json
+}
+
+body:json {
+  {
+    "id_kelas": 3
+  }
+}

@@ -1,0 +1,19 @@
+meta {
+  name: Lihat Nilai
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{baseUrl}}/mahasiswa/nilai
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{token}}
+}
+
+headers {
+  Accept: application/json
+}
