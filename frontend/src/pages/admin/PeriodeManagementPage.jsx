@@ -10,16 +10,11 @@ import { PageHeader } from '../../components/layout/PageHeader';
 import { useCrudResource } from '../../hooks/useCrudResource';
 import { adminService } from '../../services/adminService';
 import { formatDateTime } from '../../utils/formatters';
-import { validatePositiveNumber, validateRequired } from '../../utils/validators';
-
-const INITIAL_FORM = {
-  tahun_ajaran: '',
-  semester: 'Ganjil',
-  status_aktif: false,
-  max_sks: '24',
-  krs_buka: '',
-  krs_tutup: '',
-};
+import {
+  INITIAL_PERIODE_FORM,
+  SEMESTER_OPTIONS,
+  validatePeriodeForm,
+} from '../../utils/validators';
 
 export function PeriodeManagementPage() {
   const [statusFilter, setStatusFilter] = useState('');
@@ -28,7 +23,7 @@ export function PeriodeManagementPage() {
     service: adminService.periode,
     entityLabel: 'periode akademik',
     idKey: 'id_periode',
-    initialForm: INITIAL_FORM,
+    initialForm: INITIAL_PERIODE_FORM,
     mapRowToForm: (row) => ({
       tahun_ajaran: row.tahun_ajaran,
       semester: row.semester,
@@ -37,24 +32,7 @@ export function PeriodeManagementPage() {
       krs_buka: row.krs_buka ? String(row.krs_buka).slice(0, 16) : '',
       krs_tutup: row.krs_tutup ? String(row.krs_tutup).slice(0, 16) : '',
     }),
-    validate: (form) => {
-      const errors = validateRequired(
-        [
-          { name: 'tahun_ajaran', label: 'Tahun Ajaran' },
-          { name: 'semester', label: 'Semester' },
-          { name: 'max_sks', label: 'Maksimal SKS' },
-          { name: 'krs_buka', label: 'Waktu KRS Buka' },
-          { name: 'krs_tutup', label: 'Waktu KRS Tutup' },
-        ],
-        form,
-      );
-      const sksErr = validatePositiveNumber(form.max_sks, 'Maksimal SKS');
-      if (!errors.max_sks && sksErr) errors.max_sks = sksErr;
-      if (!errors.krs_buka && !errors.krs_tutup && new Date(form.krs_tutup) <= new Date(form.krs_buka)) {
-        errors.krs_tutup = 'Waktu KRS tutup harus setelah waktu KRS buka.';
-      }
-      return errors;
-    },
+    validate: (form) => validatePeriodeForm(form, { requireIdentity: true }),
   });
 
   const activePeriode = useMemo(
@@ -224,11 +202,7 @@ export function PeriodeManagementPage() {
               onChange={crud.handleChange}
               error={crud.fieldErrors.semester}
               required
-              options={[
-                { value: 'Ganjil', label: 'Ganjil' },
-                { value: 'Genap', label: 'Genap' },
-                { value: 'Antara', label: 'Antara / Pendek' },
-              ]}
+              options={SEMESTER_OPTIONS}
             />
           </div>
 

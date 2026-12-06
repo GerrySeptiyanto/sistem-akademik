@@ -1,4 +1,4 @@
-import { CalendarClock, Edit2, RotateCcw } from 'lucide-react';
+import { CalendarClock, Edit2, Plus, RotateCcw } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DataTable } from '../../components/common/DataTable';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -10,7 +10,11 @@ import { useToast } from '../../hooks/useToast';
 import { adminService } from '../../services/adminService';
 import { parseApiError } from '../../utils/errorHandler';
 import { formatDateTime, getKrsWindowStatus } from '../../utils/formatters';
-import { validatePositiveNumber, validateRequired } from '../../utils/validators';
+import {
+  INITIAL_PERIODE_FORM,
+  SEMESTER_OPTIONS,
+  validatePeriodeForm,
+} from '../../utils/validators';
 
 export function JadwalKrsManagementPage() {
   const toast = useToast();
@@ -19,8 +23,9 @@ export function JadwalKrsManagementPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState(null);
-  const [form, setForm] = useState({ max_sks: '', krs_buka: '', krs_tutup: '', status_aktif: false });
+  const [form, setForm] = useState(INITIAL_PERIODE_FORM);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
   const [saving, setSaving] = useState(false);
@@ -71,6 +76,14 @@ export function JadwalKrsManagementPage() {
     return periodes;
   }, [periodes, statusFilter]);
 
+  function openCreateModal() {
+    setEditing(null);
+    setForm(INITIAL_PERIODE_FORM);
+    setFieldErrors({});
+    setFormError('');
+    setModalOpen(true);
+  }
+
   function openScheduleModal(row) {
     setEditing(row);
     setForm({
@@ -79,6 +92,15 @@ export function JadwalKrsManagementPage() {
       krs_tutup: row.krs_tutup ? String(row.krs_tutup).slice(0, 16) : '',
       status_aktif: Boolean(row.status_aktif),
     });
+    setFieldErrors({});
+    setFormError('');
+    setModalOpen(true);
+  }
+
+  function closeModal() {
+    if (saving) return;
+    setModalOpen(false);
+    setEditing(null);
     setFieldErrors({});
     setFormError('');
   }
@@ -97,19 +119,7 @@ export function JadwalKrsManagementPage() {
   async function handleSave(e) {
     e.preventDefault();
     setFormError('');
-    const errors = validateRequired(
-      [
-        { name: 'max_sks', label: 'Maksimal SKS' },
-        { name: 'krs_buka', label: 'Waktu KRS Buka' },
-        { name: 'krs_tutup', label: 'Waktu KRS Tutup' },
-      ],
-      form,
-    );
-    const sksErr = validatePositiveNumber(form.max_sks, 'Maksimal SKS');
-    if (!errors.max_sks && sksErr) errors.max_sks = sksErr;
-    if (!errors.krs_buka && !errors.krs_tutup && new Date(form.krs_tutup) <= new Date(form.krs_buka)) {
-      errors.krs_tutup = 'Waktu KRS tutup harus setelah waktu KRS buka.';
-    }
+    const errors = validatePeriodeForm(form, { requireIdentity: !editing });
     if (Object.keys(errors).length > 0) {
       setFieldErrors(errors);
       return;
@@ -117,12 +127,18 @@ export function JadwalKrsManagementPage() {
 
     setSaving(true);
     try {
-      await adminService.updateJadwalKrs(editing.id_periode, form);
-      toast.success('Jadwal KRS berhasil diperbarui.');
+      if (editing) {
+        await adminService.updateJadwalKrs(editing.id_periode, form);
+        toast.success('Jadwal KRS berhasil diperbarui.');
+      } else {
+        await adminService.periode.create(form);
+        toast.success('Jadwal KRS berhasil ditambahkan.');
+      }
+      setModalOpen(false);
       setEditing(null);
       await loadData();
     } catch (err) {
-      const parsed = parseApiError(err, 'Gagal memperbarui jadwal KRS.');
+      const parsed = parseApiError(err, 'Gagal menyimpan jadwal KRS.');
       setFieldErrors(parsed.fieldErrors);
       setFormError(parsed.message);
       toast.error(parsed.message);
@@ -192,6 +208,11 @@ export function JadwalKrsManagementPage() {
       <PageHeader
         title="Manajemen Jadwal KRS"
         description="Atur jadwal buka-tutup pengisian KRS, batas maksimal SKS, dan periode akademik aktif."
+        actions={
+          <button type="button" className="btn btn-primary" onClick={openCreateModal}>
+            <Plus size={16} /> Tambah Jadwal KRS
+          </button>
+        }
       />
 
       <div className="alert alert-info">
@@ -264,15 +285,19 @@ export function JadwalKrsManagementPage() {
       />
 
       <Modal
-        open={Boolean(editing)}
-        title={`Atur Jadwal KRS — ${editing?.tahun_ajaran} (${editing?.semester})`}
-        onClose={() => !saving && setEditing(null)}
+        open={modalOpen}
+        title={
+          editing
+            ? `Atur Jadwal KRS — ${editing.tahun_ajaran} (${editing.semester})`
+            : 'Tambah Jadwal KRS'
+        }
+        onClose={closeModal}
         footer={
           <>
             <button
               type="button"
               className="btn btn-secondary"
-              onClick={() => setEditing(null)}
+              onClick={closeModal}
               disabled={saving}
             >
               Batal
@@ -283,13 +308,36 @@ export function JadwalKrsManagementPage() {
               className="btn btn-primary"
               disabled={saving}
             >
-              {saving ? 'Menyimpan...' : 'Simpan Jadwal'}
+              {saving ? 'Menyimpan...' : editing ? 'Simpan Jadwal' : 'Simpan'}
             </button>
           </>
         }
       >
         <form id="jadwal-krs-form" onSubmit={handleSave} noValidate>
           {formError && <div className="alert alert-danger">{formError}</div>}
+          {!editing && (
+            <div className="grid-2">
+              <FormField
+                label="Tahun Ajaran"
+                name="tahun_ajaran"
+                value={form.tahun_ajaran}
+                onChange={handleChange}
+                error={fieldErrors.tahun_ajaran}
+                placeholder="Contoh: 2026/2027"
+                required
+              />
+              <FormField
+                label="Semester"
+                name="semester"
+                type="select"
+                value={form.semester}
+                onChange={handleChange}
+                error={fieldErrors.semester}
+                required
+                options={SEMESTER_OPTIONS}
+              />
+            </div>
+          )}
           <FormField
             label="Batas Maksimal SKS"
             name="max_sks"
@@ -325,6 +373,7 @@ export function JadwalKrsManagementPage() {
             type="checkbox"
             value={form.status_aktif}
             onChange={handleChange}
+            hint="Mengaktifkan periode ini akan menonaktifkan periode aktif sebelumnya."
           />
         </form>
       </Modal>
