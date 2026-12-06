@@ -1,4 +1,5 @@
-import { Edit2, Plus, Trash2 } from 'lucide-react';
+import { Edit2, Plus, RotateCcw, Trash2 } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { DataTable } from '../../components/common/DataTable';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -21,6 +22,8 @@ const INITIAL_FORM = {
 };
 
 export function PeriodeManagementPage() {
+  const [statusFilter, setStatusFilter] = useState('');
+
   const crud = useCrudResource({
     service: adminService.periode,
     entityLabel: 'periode akademik',
@@ -54,9 +57,28 @@ export function PeriodeManagementPage() {
     },
   });
 
+  const activePeriode = useMemo(
+    () => crud.items.find((p) => Boolean(p.status_aktif)),
+    [crud.items],
+  );
+
+  const filteredItems = useMemo(() => {
+    if (statusFilter === 'aktif') return crud.items.filter((p) => Boolean(p.status_aktif));
+    if (statusFilter === 'nonaktif') return crud.items.filter((p) => !p.status_aktif);
+    return crud.items;
+  }, [crud.items, statusFilter]);
+
   const columns = [
-    { key: 'tahun_ajaran', label: 'Tahun Ajaran', render: (r) => <strong>{r.tahun_ajaran}</strong> },
-    { key: 'semester', label: 'Semester' },
+    {
+      key: 'tahun_ajaran',
+      label: 'Tahun Ajaran',
+      render: (r) => <strong>{r.tahun_ajaran}</strong>,
+    },
+    {
+      key: 'semester',
+      label: 'Semester',
+      render: (r) => <StatusBadge variant="sage">{r.semester}</StatusBadge>,
+    },
     {
       key: 'status_aktif',
       label: 'Status',
@@ -66,14 +88,19 @@ export function PeriodeManagementPage() {
         </StatusBadge>
       ),
     },
-    { key: 'max_sks', label: 'Maks. SKS', render: (r) => `${r.max_sks} SKS` },
+    {
+      key: 'max_sks',
+      label: 'Maks. SKS',
+      render: (r) => <span className="tabular-nums">{r.max_sks} SKS</span>,
+    },
     { key: 'krs_buka', label: 'KRS Buka', render: (r) => formatDateTime(r.krs_buka) },
     { key: 'krs_tutup', label: 'KRS Tutup', render: (r) => formatDateTime(r.krs_tutup) },
     {
       key: 'actions',
       label: 'Aksi',
+      align: 'right',
       render: (r) => (
-        <div className="table-actions">
+        <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => crud.openEdit(r)}>
             <Edit2 size={14} /> Ubah
           </button>
@@ -93,7 +120,7 @@ export function PeriodeManagementPage() {
     <div>
       <PageHeader
         title="Manajemen Periode Akademik"
-        description="Kelola tahun ajaran, semester, status aktif, batas SKS, dan waktu KRS (UC-A07)."
+        description="Kelola tahun ajaran, semester, status periode aktif, batas SKS, dan waktu KRS."
         actions={
           <button type="button" className="btn btn-primary" onClick={crud.openCreate}>
             <Plus size={16} /> Tambah Periode
@@ -101,15 +128,60 @@ export function PeriodeManagementPage() {
         }
       />
 
+      {!crud.loading && !crud.error && (
+        <div className="summary-strip" aria-label="Ringkasan periode akademik">
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Total Periode</span>
+            <span className="summary-strip-value">{crud.items.length}</span>
+          </div>
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Periode Aktif</span>
+            <span className="summary-strip-value">
+              {activePeriode ? `${activePeriode.tahun_ajaran} (${activePeriode.semester})` : 'Belum ada'}
+            </span>
+          </div>
+          {activePeriode && (
+            <div className="summary-strip-item">
+              <span className="summary-strip-label">Batas SKS Aktif</span>
+              <span className="summary-strip-value">{activePeriode.max_sks} SKS</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {crud.error && <ErrorState message={crud.error} onRetry={crud.loadItems} />}
 
       <DataTable
         columns={columns}
-        data={crud.items}
+        data={filteredItems}
         rowKey="id_periode"
         loading={crud.loading}
         searchPlaceholder="Cari tahun ajaran atau semester..."
         searchKeys={['tahun_ajaran', 'semester']}
+        toolbarExtra={
+          <>
+            <select
+              className="form-control"
+              style={{ width: 'auto', minWidth: 165 }}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter status periode"
+            >
+              <option value="">Semua Status</option>
+              <option value="aktif">Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
+            </select>
+            {statusFilter && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setStatusFilter('')}
+              >
+                <RotateCcw size={13} /> Reset
+              </button>
+            )}
+          </>
+        }
       />
 
       <Modal

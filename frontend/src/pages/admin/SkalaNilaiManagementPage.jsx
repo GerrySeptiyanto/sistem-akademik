@@ -1,4 +1,5 @@
 import { Edit2, Plus, Trash2 } from 'lucide-react';
+import { useMemo } from 'react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { DataTable } from '../../components/common/DataTable';
 import { ErrorState } from '../../components/common/ErrorState';
@@ -16,6 +17,15 @@ const INITIAL_FORM = {
   nilai_huruf: '',
   bobot_mutu: '',
 };
+
+function getGradeBadgeVariant(huruf) {
+  const grade = String(huruf || '').toUpperCase();
+  if (grade.startsWith('A')) return 'success';
+  if (grade.startsWith('B')) return 'sage';
+  if (grade.startsWith('C')) return 'gold';
+  if (grade.startsWith('D')) return 'warning';
+  return 'danger';
+}
 
 export function SkalaNilaiManagementPage() {
   const crud = useCrudResource({
@@ -50,24 +60,50 @@ export function SkalaNilaiManagementPage() {
     },
   });
 
+  const maxBobot = useMemo(() => {
+    if (crud.items.length === 0) return '0.00';
+    const maxVal = Math.max(...crud.items.map((s) => Number(s.bobot_mutu || 0)));
+    return maxVal.toFixed(2);
+  }, [crud.items]);
+
   const columns = [
     {
       key: 'nilai_huruf',
       label: 'Nilai Huruf',
-      render: (r) => <StatusBadge variant="info">{r.nilai_huruf}</StatusBadge>,
+      render: (r) => (
+        <StatusBadge variant={getGradeBadgeVariant(r.nilai_huruf)}>{r.nilai_huruf}</StatusBadge>
+      ),
     },
-    { key: 'nilai_min', label: 'Nilai Minimum' },
-    { key: 'nilai_max', label: 'Nilai Maksimum' },
+    {
+      key: 'nilai_min',
+      label: 'Nilai Minimum',
+      render: (r) => <span className="tabular-nums">{r.nilai_min}</span>,
+    },
+    {
+      key: 'nilai_max',
+      label: 'Nilai Maksimum',
+      render: (r) => <span className="tabular-nums">{r.nilai_max}</span>,
+    },
+    {
+      key: 'rentang',
+      label: 'Rentang Skor',
+      render: (r) => (
+        <span className="code-tag tabular-nums">
+          {r.nilai_min} – {r.nilai_max}
+        </span>
+      ),
+    },
     {
       key: 'bobot_mutu',
       label: 'Bobot Mutu',
-      render: (r) => Number(r.bobot_mutu).toFixed(2),
+      render: (r) => <strong className="tabular-nums">{Number(r.bobot_mutu).toFixed(2)}</strong>,
     },
     {
       key: 'actions',
       label: 'Aksi',
+      align: 'right',
       render: (r) => (
-        <div className="table-actions">
+        <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => crud.openEdit(r)}>
             <Edit2 size={14} /> Ubah
           </button>
@@ -87,13 +123,26 @@ export function SkalaNilaiManagementPage() {
     <div>
       <PageHeader
         title="Manajemen Skala Nilai"
-        description="Atur rentang nilai angka, nilai huruf, dan bobot mutu sebagai acuan konversi nilai (UC-A08, BR-09)."
+        description="Atur rentang nilai angka, nilai huruf, dan bobot mutu sebagai acuan konversi transkrip."
         actions={
           <button type="button" className="btn btn-primary" onClick={crud.openCreate}>
             <Plus size={16} /> Tambah Skala Nilai
           </button>
         }
       />
+
+      {!crud.loading && !crud.error && (
+        <div className="summary-strip" aria-label="Ringkasan skala nilai">
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Jumlah Grade</span>
+            <span className="summary-strip-value">{crud.items.length}</span>
+          </div>
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Bobot Mutu Tertinggi</span>
+            <span className="summary-strip-value">{maxBobot}</span>
+          </div>
+        </div>
+      )}
 
       {crud.error && <ErrorState message={crud.error} onRetry={crud.loadItems} />}
 
@@ -102,7 +151,8 @@ export function SkalaNilaiManagementPage() {
         data={crud.items}
         rowKey="id_skala"
         loading={crud.loading}
-        searchable={false}
+        searchPlaceholder="Cari nilai huruf atau bobot..."
+        searchKeys={['nilai_huruf', 'nilai_min', 'nilai_max', 'bobot_mutu']}
       />
 
       <Modal

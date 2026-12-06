@@ -1,4 +1,4 @@
-import { Edit2, Plus, Trash2 } from 'lucide-react';
+import { Edit2, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { DataTable } from '../../components/common/DataTable';
@@ -20,8 +20,8 @@ const INITIAL_FORM = {
 
 const ROLE_BADGE = {
   admin: 'info',
-  dosen: 'warning',
-  mahasiswa: 'success',
+  dosen: 'gold',
+  mahasiswa: 'sage',
 };
 
 export function UserManagementPage() {
@@ -52,23 +52,49 @@ export function UserManagementPage() {
     return crud.items.filter((u) => u.role === roleFilter);
   }, [crud.items, roleFilter]);
 
+  const counts = useMemo(() => {
+    return crud.items.reduce(
+      (acc, u) => {
+        if (u.role === 'admin') acc.admin += 1;
+        else if (u.role === 'dosen') acc.dosen += 1;
+        else if (u.role === 'mahasiswa') acc.mahasiswa += 1;
+        return acc;
+      },
+      { admin: 0, dosen: 0, mahasiswa: 0 },
+    );
+  }, [crud.items]);
+
   const columns = [
-    { key: 'username', label: 'Username', render: (r) => <span className="mono">{r.username}</span> },
+    {
+      key: 'username',
+      label: 'Username',
+      render: (r) => <span className="code-tag">@{r.username}</span>,
+    },
     {
       key: 'role',
       label: 'Role',
-      render: (r) => <StatusBadge variant={ROLE_BADGE[r.role] || 'neutral'}>{ROLE_LABELS[r.role] || r.role}</StatusBadge>,
+      render: (r) => (
+        <StatusBadge variant={ROLE_BADGE[r.role] || 'neutral'}>
+          {ROLE_LABELS[r.role] || r.role}
+        </StatusBadge>
+      ),
     },
     {
       key: 'linked_name',
       label: 'Terhubung Dengan',
-      render: (r) => r.linked_name || <span className="text-muted">Belum ditautkan</span>,
+      render: (r) =>
+        r.linked_name ? (
+          <strong>{r.linked_name}</strong>
+        ) : (
+          <StatusBadge variant="neutral">Belum ditautkan</StatusBadge>
+        ),
     },
     {
       key: 'actions',
       label: 'Aksi',
+      align: 'right',
       render: (r) => (
-        <div className="table-actions">
+        <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => crud.openEdit(r)}>
             <Edit2 size={14} /> Ubah
           </button>
@@ -88,13 +114,34 @@ export function UserManagementPage() {
     <div>
       <PageHeader
         title="Manajemen User"
-        description="Kelola akun pengguna sistem akademik dan perannya (UC-A01)."
+        description="Kelola akun pengguna sistem akademik beserta peran akses (Admin, Dosen, Mahasiswa)."
         actions={
           <button type="button" className="btn btn-primary" onClick={crud.openCreate}>
             <Plus size={16} /> Tambah User
           </button>
         }
       />
+
+      {!crud.loading && !crud.error && (
+        <div className="summary-strip" aria-label="Ringkasan akun pengguna">
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Total Akun</span>
+            <span className="summary-strip-value">{crud.items.length}</span>
+          </div>
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Admin</span>
+            <span className="summary-strip-value">{counts.admin}</span>
+          </div>
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Dosen</span>
+            <span className="summary-strip-value">{counts.dosen}</span>
+          </div>
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Mahasiswa</span>
+            <span className="summary-strip-value">{counts.mahasiswa}</span>
+          </div>
+        </div>
+      )}
 
       {crud.error && <ErrorState message={crud.error} onRetry={crud.loadItems} />}
 
@@ -106,18 +153,29 @@ export function UserManagementPage() {
         searchPlaceholder="Cari username atau nama..."
         searchKeys={['username', 'role', 'linked_name']}
         toolbarExtra={
-          <select
-            className="form-control"
-            style={{ width: 'auto', minWidth: 160 }}
-            value={roleFilter}
-            onChange={(e) => setRoleFilter(e.target.value)}
-            aria-label="Filter role"
-          >
-            <option value="">Semua Role</option>
-            <option value="admin">Administrator</option>
-            <option value="dosen">Dosen</option>
-            <option value="mahasiswa">Mahasiswa</option>
-          </select>
+          <>
+            <select
+              className="form-control"
+              style={{ width: 'auto', minWidth: 165 }}
+              value={roleFilter}
+              onChange={(e) => setRoleFilter(e.target.value)}
+              aria-label="Filter role"
+            >
+              <option value="">Semua Role</option>
+              <option value="admin">Administrator</option>
+              <option value="dosen">Dosen</option>
+              <option value="mahasiswa">Mahasiswa</option>
+            </select>
+            {roleFilter && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setRoleFilter('')}
+              >
+                <RotateCcw size={13} /> Reset
+              </button>
+            )}
+          </>
         }
       />
 

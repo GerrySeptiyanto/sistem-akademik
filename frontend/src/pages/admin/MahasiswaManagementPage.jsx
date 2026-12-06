@@ -1,10 +1,11 @@
-import { Edit2, Plus, Trash2 } from 'lucide-react';
+import { Edit2, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { DataTable } from '../../components/common/DataTable';
 import { ErrorState } from '../../components/common/ErrorState';
 import { FormField } from '../../components/common/FormField';
 import { Modal } from '../../components/common/Modal';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useCrudResource } from '../../hooks/useCrudResource';
 import { adminService } from '../../services/adminService';
@@ -31,8 +32,18 @@ export function MahasiswaManagementPage() {
   }, []);
 
   useEffect(() => {
-    loadRefs();
-  }, [loadRefs]);
+    let active = true;
+    Promise.all([adminService.prodi.list(), adminService.users.list()])
+      .then(([prodis, users]) => {
+        if (!active) return;
+        setProdiList(Array.isArray(prodis) ? prodis : []);
+        setUserList(Array.isArray(users) ? users : []);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const crud = useCrudResource({
     service: adminService.mahasiswa,
@@ -75,15 +86,24 @@ export function MahasiswaManagementPage() {
   }, [crud.items, prodiFilter]);
 
   const columns = [
-    { key: 'nim', label: 'NIM', render: (r) => <span className="mono">{r.nim}</span> },
+    { key: 'nim', label: 'NIM', render: (r) => <span className="code-tag">{r.nim}</span> },
     { key: 'nama', label: 'Nama Mahasiswa', render: (r) => <strong>{r.nama}</strong> },
-    { key: 'nama_prodi', label: 'Program Studi' },
-    { key: 'username', label: 'Akun User', render: (r) => <span className="mono">{r.username}</span> },
+    {
+      key: 'nama_prodi',
+      label: 'Program Studi',
+      render: (r) => <StatusBadge variant="sage">{r.nama_prodi || '-'}</StatusBadge>,
+    },
+    {
+      key: 'username',
+      label: 'Akun User',
+      render: (r) => <span className="mono text-secondary">@{r.username}</span>,
+    },
     {
       key: 'actions',
       label: 'Aksi',
+      align: 'right',
       render: (r) => (
-        <div className="table-actions">
+        <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => crud.openEdit(r)}>
             <Edit2 size={14} /> Ubah
           </button>
@@ -103,13 +123,30 @@ export function MahasiswaManagementPage() {
     <div>
       <PageHeader
         title="Manajemen Mahasiswa"
-        description="Kelola data mahasiswa serta tautkan dengan akun user dan program studi (UC-A03)."
+        description="Kelola data induk mahasiswa serta tautkan dengan program studi dan akun pengguna."
         actions={
           <button type="button" className="btn btn-primary" onClick={crud.openCreate}>
             <Plus size={16} /> Tambah Mahasiswa
           </button>
         }
       />
+
+      {!crud.loading && !crud.error && (
+        <div className="summary-strip" aria-label="Ringkasan mahasiswa">
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Total Mahasiswa</span>
+            <span className="summary-strip-value">{filteredItems.length}</span>
+          </div>
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Program Studi</span>
+            <span className="summary-strip-value">{prodiList.length}</span>
+          </div>
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Akun Tersedia Ditautkan</span>
+            <span className="summary-strip-value">{availableMahasiswaUsers.length}</span>
+          </div>
+        </div>
+      )}
 
       {crud.error && <ErrorState message={crud.error} onRetry={crud.loadItems} />}
 
@@ -121,20 +158,31 @@ export function MahasiswaManagementPage() {
         searchPlaceholder="Cari NIM, nama, atau prodi..."
         searchKeys={['nim', 'nama', 'nama_prodi', 'username']}
         toolbarExtra={
-          <select
-            className="form-control"
-            style={{ width: 'auto', minWidth: 190 }}
-            value={prodiFilter}
-            onChange={(e) => setProdiFilter(e.target.value)}
-            aria-label="Filter program studi"
-          >
-            <option value="">Semua Program Studi</option>
-            {prodiList.map((p) => (
-              <option key={p.id_prodi} value={String(p.id_prodi)}>
-                {p.nama_prodi}
-              </option>
-            ))}
-          </select>
+          <>
+            <select
+              className="form-control"
+              style={{ width: 'auto', minWidth: 195 }}
+              value={prodiFilter}
+              onChange={(e) => setProdiFilter(e.target.value)}
+              aria-label="Filter program studi"
+            >
+              <option value="">Semua Program Studi</option>
+              {prodiList.map((p) => (
+                <option key={p.id_prodi} value={String(p.id_prodi)}>
+                  {p.nama_prodi}
+                </option>
+              ))}
+            </select>
+            {prodiFilter && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setProdiFilter('')}
+              >
+                <RotateCcw size={13} /> Reset
+              </button>
+            )}
+          </>
         }
       />
 

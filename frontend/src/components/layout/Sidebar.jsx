@@ -14,7 +14,9 @@ export function Sidebar({ isOpen, onClose }) {
       <aside className={`sidebar ${isOpen ? 'open' : ''}`} aria-label="Navigasi utama">
         <div className="sidebar-brand">
           <div className="sidebar-brand-title">
-            <GraduationCap size={24} />
+            <div className="sidebar-brand-mark" aria-hidden="true">
+              <GraduationCap size={19} />
+            </div>
             <div>
               <div>{env.appName}</div>
               <span className="sidebar-brand-sub">
@@ -28,7 +30,7 @@ export function Sidebar({ isOpen, onClose }) {
             onClick={onClose}
             aria-label="Tutup menu"
           >
-            <X size={20} />
+            <X size={18} />
           </button>
         </div>
 
@@ -46,7 +48,7 @@ export function Sidebar({ isOpen, onClose }) {
                     className={({ isActive }) => `sidebar-link ${isActive ? 'active' : ''}`}
                     onClick={onClose}
                   >
-                    <Icon size={17} />
+                    <Icon size={17} strokeWidth={1.9} />
                     <span>{item.label}</span>
                   </NavLink>
                 );
@@ -56,7 +58,8 @@ export function Sidebar({ isOpen, onClose }) {
         </nav>
 
         <div className="sidebar-footer">
-          <div>{env.useMockApi ? 'Mode: Mock API Sementara' : 'Mode: REST API Laravel'}</div>
+          <span>{env.useMockApi ? 'Mode: Mock API' : 'Terhubung: Laravel API'}</span>
+          <span className="sidebar-footer-dot" aria-hidden="true" />
         </div>
       </aside>
     </>

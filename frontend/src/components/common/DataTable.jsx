@@ -1,7 +1,23 @@
-import { Search } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { ChevronLeft, ChevronRight, Search, X } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { EmptyState } from './EmptyState';
 import { LoadingState } from './LoadingState';
+
+function buildPageNumbers(currentPage, totalPages) {
+  if (totalPages <= 5) {
+    return Array.from({ length: totalPages }, (_, idx) => idx + 1);
+  }
+  const pages = new Set([1, totalPages, currentPage, currentPage - 1, currentPage + 1]);
+  const sorted = [...pages].filter((p) => p >= 1 && p <= totalPages).sort((a, b) => a - b);
+  const result = [];
+  for (let i = 0; i < sorted.length; i += 1) {
+    if (i > 0 && sorted[i] - sorted[i - 1] > 1) {
+      result.push('...');
+    }
+    result.push(sorted[i]);
+  }
+  return result;
+}
 
 export function DataTable({
   columns,
@@ -14,6 +30,7 @@ export function DataTable({
   toolbarExtra = null,
   emptyTitle = 'Tidak ada data',
   emptyDescription = 'Data belum tersedia atau tidak sesuai pencarian.',
+  emptyAction = null,
   pageSize = 10,
 }) {
   const [query, setQuery] = useState('');
@@ -32,43 +49,64 @@ export function DataTable({
   }, [data, query, searchKeys]);
 
   const totalPages = Math.max(1, Math.ceil(filteredData.length / pageSize));
-
-  useEffect(() => {
-    setPage(1);
-  }, [query, data.length]);
-
   const currentPage = Math.min(page, totalPages);
+
   const paginated = useMemo(() => {
     const start = (currentPage - 1) * pageSize;
     return filteredData.slice(start, start + pageSize);
   }, [filteredData, currentPage, pageSize]);
 
+  const pageNumbers = useMemo(
+    () => buildPageNumbers(currentPage, totalPages),
+    [currentPage, totalPages],
+  );
+
+  function handleQueryChange(nextVal) {
+    setQuery(nextVal);
+    setPage(1);
+  }
+
   return (
     <div className="card">
       {(searchable || toolbarExtra) && (
         <div className="table-toolbar">
-          {searchable ? (
-            <div className="table-search">
-              <Search size={16} className="table-search-icon" />
-              <input
-                type="search"
-                className="table-search-input"
-                placeholder={searchPlaceholder}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-          ) : (
-            <div />
+          <div className="table-toolbar-left">
+            {searchable && (
+              <div className="table-search">
+                <Search size={15} className="table-search-icon" />
+                <input
+                  type="search"
+                  className="table-search-input"
+                  placeholder={searchPlaceholder}
+                  value={query}
+                  onChange={(e) => handleQueryChange(e.target.value)}
+                />
+                {query && (
+                  <button
+                    type="button"
+                    className="table-search-clear"
+                    onClick={() => handleQueryChange('')}
+                    aria-label="Bersihkan pencarian"
+                  >
+                    <X size={14} />
+                  </button>
+                )}
+              </div>
+            )}
+            {toolbarExtra && <div className="flex-row">{toolbarExtra}</div>}
+          </div>
+          {!loading && (
+            <span className="table-count-meta">
+              {filteredData.length} dari {data.length} entri
+            </span>
           )}
-          {toolbarExtra && <div className="flex-row">{toolbarExtra}</div>}
         </div>
       )}
 
       {loading ? (
         <LoadingState />
       ) : filteredData.length === 0 ? (
-        <EmptyState title={emptyTitle} description={emptyDescription} />
+        <EmptyState title={emptyTitle} description={emptyDescription} action={emptyAction} />
       ) : (
         <>
           <div className="table-responsive">
@@ -98,30 +136,50 @@ export function DataTable({
 
           {filteredData.length > pageSize && (
             <div className="table-pagination">
-              <span>
+              <span className="tabular-nums">
                 Menampilkan {(currentPage - 1) * pageSize + 1}–
                 {Math.min(currentPage * pageSize, filteredData.length)} dari {filteredData.length}{' '}
                 data
               </span>
-              <div className="flex-row">
+              <div className="pagination-controls">
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  className="pagination-btn"
                   disabled={currentPage <= 1}
-                  onClick={() => setPage((p) => p - 1)}
+                  onClick={() => setPage((p) => Math.max(1, p - 1))}
+                  aria-label="Halaman sebelumnya"
                 >
-                  Sebelumnya
+                  <ChevronLeft size={14} />
+                  <span>Sebelumnya</span>
                 </button>
-                <span>
-                  Halaman {currentPage} / {totalPages}
-                </span>
+
+                {pageNumbers.map((item, idx) =>
+                  item === '...' ? (
+                    <span key={`ellipsis-${idx}`} style={{ padding: '0 4px', color: 'var(--color-text-muted)' }}>
+                      ...
+                    </span>
+                  ) : (
+                    <button
+                      key={item}
+                      type="button"
+                      className={`pagination-btn tabular-nums ${currentPage === item ? 'active' : ''}`}
+                      onClick={() => setPage(item)}
+                      aria-current={currentPage === item ? 'page' : undefined}
+                    >
+                      {item}
+                    </button>
+                  ),
+                )}
+
                 <button
                   type="button"
-                  className="btn btn-secondary btn-sm"
+                  className="pagination-btn"
                   disabled={currentPage >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
+                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                  aria-label="Halaman berikutnya"
                 >
-                  Berikutnya
+                  <span>Berikutnya</span>
+                  <ChevronRight size={14} />
                 </button>
               </div>
             </div>

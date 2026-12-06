@@ -1,10 +1,11 @@
-import { Edit2, Plus, Trash2 } from 'lucide-react';
+import { Edit2, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
 import { ConfirmDialog } from '../../components/common/ConfirmDialog';
 import { DataTable } from '../../components/common/DataTable';
 import { ErrorState } from '../../components/common/ErrorState';
 import { FormField } from '../../components/common/FormField';
 import { Modal } from '../../components/common/Modal';
+import { StatusBadge } from '../../components/common/StatusBadge';
 import { PageHeader } from '../../components/layout/PageHeader';
 import { useCrudResource } from '../../hooks/useCrudResource';
 import { adminService } from '../../services/adminService';
@@ -28,19 +29,25 @@ export function KelasManagementPage() {
   const [dosenList, setDosenList] = useState([]);
   const [periodeList, setPeriodeList] = useState([]);
   const [periodeFilter, setPeriodeFilter] = useState('');
+  const [hariFilter, setHariFilter] = useState('');
 
   useEffect(() => {
+    let active = true;
     Promise.all([
       adminService.mataKuliah.list(),
       adminService.dosen.list(),
       adminService.periode.list(),
     ])
       .then(([mks, dosens, periodes]) => {
+        if (!active) return;
         setMkList(Array.isArray(mks) ? mks : []);
         setDosenList(Array.isArray(dosens) ? dosens : []);
         setPeriodeList(Array.isArray(periodes) ? periodes : []);
       })
       .catch(() => {});
+    return () => {
+      active = false;
+    };
   }, []);
 
   const crud = useCrudResource({
@@ -84,18 +91,33 @@ export function KelasManagementPage() {
   });
 
   const filteredItems = useMemo(() => {
-    if (!periodeFilter) return crud.items;
-    return crud.items.filter((k) => String(k.id_periode) === periodeFilter);
-  }, [crud.items, periodeFilter]);
+    return crud.items.filter((k) => {
+      if (periodeFilter && String(k.id_periode) !== periodeFilter) return false;
+      if (hariFilter && k.hari !== hariFilter) return false;
+      return true;
+    });
+  }, [crud.items, periodeFilter, hariFilter]);
+
+  const occupancySummary = useMemo(() => {
+    const terisi = filteredItems.reduce((sum, k) => sum + Number(k.jumlah_terisi || 0), 0);
+    const kuota = filteredItems.reduce((sum, k) => sum + Number(k.kuota || 0), 0);
+    return { terisi, kuota };
+  }, [filteredItems]);
+
+  const hasFilter = Boolean(periodeFilter || hariFilter);
 
   const columns = [
-    { key: 'nama_kelas', label: 'Kelas', render: (r) => <strong>{r.nama_kelas}</strong> },
+    {
+      key: 'nama_kelas',
+      label: 'Kelas',
+      render: (r) => <span className="code-tag">{r.nama_kelas}</span>,
+    },
     {
       key: 'nama_matakuliah',
       label: 'Mata Kuliah',
       render: (r) => (
         <div>
-          <div style={{ fontWeight: 500 }}>{r.nama_matakuliah}</div>
+          <div style={{ fontWeight: 600 }}>{r.nama_matakuliah}</div>
           <div className="text-muted" style={{ fontSize: 12 }}>
             {r.kode_matakuliah} · {r.sks} SKS
           </div>
@@ -108,8 +130,8 @@ export function KelasManagementPage() {
       label: 'Jadwal & Ruang',
       render: (r) => (
         <div>
-          <div>
-            {r.hari}, {formatTimeRange(r.jam_mulai, r.jam_selesai)}
+          <div className="tabular-nums">
+            <strong>{r.hari}</strong>, {formatTimeRange(r.jam_mulai, r.jam_selesai)}
           </div>
           <div className="text-muted" style={{ fontSize: 12 }}>
             Ruang {r.ruangan}
@@ -120,18 +142,48 @@ export function KelasManagementPage() {
     {
       key: 'periode',
       label: 'Periode',
-      render: (r) => `${r.tahun_ajaran} (${r.semester})`,
+      render: (r) => (
+        <div className="flex-row" style={{ gap: 6 }}>
+          <span>
+            {r.tahun_ajaran} ({r.semester})
+          </span>
+          {r.periode_aktif && <StatusBadge variant="success">Aktif</StatusBadge>}
+        </div>
+      ),
     },
     {
       key: 'kuota',
       label: 'Terisi / Kuota',
-      render: (r) => `${r.jumlah_terisi ?? 0} / ${r.kuota}`,
+      render: (r) => {
+        const terisi = Number(r.jumlah_terisi ?? 0);
+        const kuota = Number(r.kuota || 0);
+        const pct = kuota > 0 ? Math.min(100, Math.round((terisi / kuota) * 100)) : 0;
+        const isFull = kuota > 0 && terisi >= kuota;
+
+        return (
+          <div style={{ minWidth: 112 }}>
+            <div className="flex-between" style={{ fontSize: 12, marginBottom: 4 }}>
+              <span className="tabular-nums" style={{ fontWeight: 600 }}>
+                {terisi}/{kuota}
+              </span>
+              <span className="text-muted tabular-nums">{isFull ? 'Penuh' : `${pct}%`}</span>
+            </div>
+            <div className="meter-track">
+              <div
+                className={`meter-fill ${isFull ? 'meter-fill-accent' : pct >= 75 ? 'meter-fill-gold' : ''}`}
+                style={{ width: `${pct}%` }}
+              />
+            </div>
+          </div>
+        );
+      },
     },
     {
       key: 'actions',
       label: 'Aksi',
+      align: 'right',
       render: (r) => (
-        <div className="table-actions">
+        <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
           <button type="button" className="btn btn-secondary btn-sm" onClick={() => crud.openEdit(r)}>
             <Edit2 size={14} /> Ubah
           </button>
@@ -151,13 +203,28 @@ export function KelasManagementPage() {
     <div>
       <PageHeader
         title="Manajemen Kelas"
-        description="Buka dan atur kelas perkuliahan, dosen pengampu, jadwal, ruangan, dan kuota (UC-A06)."
+        description="Buka dan atur kelas perkuliahan, dosen pengampu, jadwal, ruangan, dan kapasitas kuota."
         actions={
           <button type="button" className="btn btn-primary" onClick={crud.openCreate}>
             <Plus size={16} /> Buka Kelas
           </button>
         }
       />
+
+      {!crud.loading && !crud.error && (
+        <div className="summary-strip" aria-label="Ringkasan kelas">
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Total Kelas</span>
+            <span className="summary-strip-value">{filteredItems.length}</span>
+          </div>
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Total Peserta / Kuota</span>
+            <span className="summary-strip-value">
+              {occupancySummary.terisi} / {occupancySummary.kuota}
+            </span>
+          </div>
+        </div>
+      )}
 
       {crud.error && <ErrorState message={crud.error} onRetry={crud.loadItems} />}
 
@@ -169,20 +236,48 @@ export function KelasManagementPage() {
         searchPlaceholder="Cari nama kelas, mata kuliah, dosen, atau ruangan..."
         searchKeys={['nama_kelas', 'nama_matakuliah', 'kode_matakuliah', 'nama_dosen', 'ruangan']}
         toolbarExtra={
-          <select
-            className="form-control"
-            style={{ width: 'auto', minWidth: 200 }}
-            value={periodeFilter}
-            onChange={(e) => setPeriodeFilter(e.target.value)}
-            aria-label="Filter periode"
-          >
-            <option value="">Semua Periode</option>
-            {periodeList.map((p) => (
-              <option key={p.id_periode} value={String(p.id_periode)}>
-                {p.tahun_ajaran} — {p.semester}
-              </option>
-            ))}
-          </select>
+          <>
+            <select
+              className="form-control"
+              style={{ width: 'auto', minWidth: 200 }}
+              value={periodeFilter}
+              onChange={(e) => setPeriodeFilter(e.target.value)}
+              aria-label="Filter periode"
+            >
+              <option value="">Semua Periode</option>
+              {periodeList.map((p) => (
+                <option key={p.id_periode} value={String(p.id_periode)}>
+                  {p.tahun_ajaran} — {p.semester}
+                </option>
+              ))}
+            </select>
+            <select
+              className="form-control"
+              style={{ width: 'auto', minWidth: 140 }}
+              value={hariFilter}
+              onChange={(e) => setHariFilter(e.target.value)}
+              aria-label="Filter hari"
+            >
+              <option value="">Semua Hari</option>
+              {HARI_OPTIONS.map((h) => (
+                <option key={h} value={h}>
+                  {h}
+                </option>
+              ))}
+            </select>
+            {hasFilter && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => {
+                  setPeriodeFilter('');
+                  setHariFilter('');
+                }}
+              >
+                <RotateCcw size={13} /> Reset
+              </button>
+            )}
+          </>
         }
       />
 

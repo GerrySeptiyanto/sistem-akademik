@@ -1,6 +1,6 @@
 import { LogOut, Menu } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { ROLE_LABELS } from '../../config/navigation';
+import { useLocation, useNavigate } from 'react-router-dom';
+import { NAVIGATION_BY_ROLE, ROLE_LABELS, ROLES } from '../../config/navigation';
 import { useAuth } from '../../hooks/useAuth';
 import { useToast } from '../../hooks/useToast';
 import { StatusBadge } from '../common/StatusBadge';
@@ -8,6 +8,7 @@ import { StatusBadge } from '../common/StatusBadge';
 export function Navbar({ onToggleSidebar }) {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const toast = useToast();
 
   const displayName = user?.nama || user?.username || 'Pengguna';
@@ -16,6 +17,21 @@ export function Navbar({ onToggleSidebar }) {
     .slice(0, 2)
     .map((part) => part[0]?.toUpperCase() || '')
     .join('');
+
+  const sections = NAVIGATION_BY_ROLE[user?.role] || [];
+  let activeLabel = 'Sistem Informasi Akademik';
+  for (const group of sections) {
+    const matched = group.items.find((item) => location.pathname === item.path);
+    if (matched) {
+      activeLabel = matched.label;
+      break;
+    }
+  }
+
+  const portalLabel =
+    user?.role === ROLES.ADMIN
+      ? 'Administrasi Akademik'
+      : ROLE_LABELS[user?.role] || user?.role;
 
   async function handleLogout() {
     await logout();
@@ -32,11 +48,12 @@ export function Navbar({ onToggleSidebar }) {
           onClick={onToggleSidebar}
           aria-label="Buka menu navigasi"
         >
-          <Menu size={20} />
+          <Menu size={19} />
         </button>
         <div className="navbar-context">
-          <span className="navbar-title">Sistem Informasi Akademik</span>
-          <StatusBadge variant="info">{ROLE_LABELS[user?.role] || user?.role}</StatusBadge>
+          <span className="navbar-title">{activeLabel}</span>
+          <span className="navbar-divider" aria-hidden="true" />
+          <StatusBadge variant="sage">{portalLabel}</StatusBadge>
         </div>
       </div>
 
@@ -52,7 +69,7 @@ export function Navbar({ onToggleSidebar }) {
         </div>
 
         <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
-          <LogOut size={15} />
+          <LogOut size={14} />
           <span>Keluar</span>
         </button>
       </div>

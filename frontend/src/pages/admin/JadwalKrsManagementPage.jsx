@@ -1,5 +1,5 @@
-import { CalendarClock, Edit2 } from 'lucide-react';
-import { useCallback, useEffect, useState } from 'react';
+import { CalendarClock, Edit2, RotateCcw } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { DataTable } from '../../components/common/DataTable';
 import { ErrorState } from '../../components/common/ErrorState';
 import { FormField } from '../../components/common/FormField';
@@ -15,6 +15,7 @@ import { validatePositiveNumber, validateRequired } from '../../utils/validators
 export function JadwalKrsManagementPage() {
   const toast = useToast();
   const [periodes, setPeriodes] = useState([]);
+  const [statusFilter, setStatusFilter] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -38,8 +39,37 @@ export function JadwalKrsManagementPage() {
   }, []);
 
   useEffect(() => {
-    loadData();
-  }, [loadData]);
+    let active = true;
+    adminService.periode
+      .list()
+      .then((data) => {
+        if (!active) return;
+        setPeriodes(Array.isArray(data) ? data : []);
+        setError('');
+      })
+      .catch((err) => {
+        if (!active) return;
+        setError(parseApiError(err, 'Gagal memuat jadwal KRS.').message);
+      })
+      .finally(() => {
+        if (active) setLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const activePeriode = useMemo(() => periodes.find((p) => Boolean(p.status_aktif)), [periodes]);
+  const activeWindow = useMemo(
+    () => (activePeriode ? getKrsWindowStatus(activePeriode) : null),
+    [activePeriode],
+  );
+
+  const filteredPeriodes = useMemo(() => {
+    if (statusFilter === 'aktif') return periodes.filter((p) => Boolean(p.status_aktif));
+    if (statusFilter === 'nonaktif') return periodes.filter((p) => !p.status_aktif);
+    return periodes;
+  }, [periodes, statusFilter]);
 
   function openScheduleModal(row) {
     setEditing(row);
@@ -120,7 +150,11 @@ export function JadwalKrsManagementPage() {
         </StatusBadge>
       ),
     },
-    { key: 'max_sks', label: 'Batas SKS', render: (r) => `${r.max_sks} SKS` },
+    {
+      key: 'max_sks',
+      label: 'Batas SKS',
+      render: (r) => <span className="tabular-nums">{r.max_sks} SKS</span>,
+    },
     { key: 'krs_buka', label: 'KRS Dibuka', render: (r) => formatDateTime(r.krs_buka) },
     { key: 'krs_tutup', label: 'KRS Ditutup', render: (r) => formatDateTime(r.krs_tutup) },
     {
@@ -138,14 +172,17 @@ export function JadwalKrsManagementPage() {
     {
       key: 'actions',
       label: 'Aksi',
+      align: 'right',
       render: (r) => (
-        <button
-          type="button"
-          className="btn btn-secondary btn-sm"
-          onClick={() => openScheduleModal(r)}
-        >
-          <Edit2 size={14} /> Atur Jadwal
-        </button>
+        <div className="table-actions" style={{ justifyContent: 'flex-end' }}>
+          <button
+            type="button"
+            className="btn btn-secondary btn-sm"
+            onClick={() => openScheduleModal(r)}
+          >
+            <Edit2 size={14} /> Atur Jadwal
+          </button>
+        </div>
       ),
     },
   ];
@@ -154,7 +191,7 @@ export function JadwalKrsManagementPage() {
     <div>
       <PageHeader
         title="Manajemen Jadwal KRS"
-        description="Atur jadwal buka-tutup pengisian KRS, batas maksimal SKS, dan periode aktif (UC-A07, BR-01)."
+        description="Atur jadwal buka-tutup pengisian KRS, batas maksimal SKS, dan periode akademik aktif."
       />
 
       <div className="alert alert-info">
@@ -168,15 +205,62 @@ export function JadwalKrsManagementPage() {
         </div>
       </div>
 
+      {!loading && !error && (
+        <div className="summary-strip" aria-label="Ringkasan jadwal KRS">
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Periode Aktif</span>
+            <span className="summary-strip-value">
+              {activePeriode ? `${activePeriode.tahun_ajaran} (${activePeriode.semester})` : 'Tidak ada'}
+            </span>
+          </div>
+          <div className="summary-strip-item">
+            <span className="summary-strip-label">Status Jendela KRS</span>
+            <StatusBadge variant={activeWindow?.open ? 'success' : 'warning'}>
+              {activeWindow?.open ? 'Sedang Dibuka' : 'Ditutup'}
+            </StatusBadge>
+          </div>
+          {activePeriode && (
+            <div className="summary-strip-item">
+              <span className="summary-strip-label">Batas Maks. SKS</span>
+              <span className="summary-strip-value">{activePeriode.max_sks} SKS</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {error && <ErrorState message={error} onRetry={loadData} />}
 
       <DataTable
         columns={columns}
-        data={periodes}
+        data={filteredPeriodes}
         rowKey="id_periode"
         loading={loading}
         searchPlaceholder="Cari periode..."
         searchKeys={['tahun_ajaran', 'semester']}
+        toolbarExtra={
+          <>
+            <select
+              className="form-control"
+              style={{ width: 'auto', minWidth: 165 }}
+              value={statusFilter}
+              onChange={(e) => setStatusFilter(e.target.value)}
+              aria-label="Filter status periode"
+            >
+              <option value="">Semua Status</option>
+              <option value="aktif">Periode Aktif</option>
+              <option value="nonaktif">Nonaktif</option>
+            </select>
+            {statusFilter && (
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={() => setStatusFilter('')}
+              >
+                <RotateCcw size={13} /> Reset
+              </button>
+            )}
+          </>
+        }
       />
 
       <Modal

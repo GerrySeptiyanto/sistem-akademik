@@ -1,57 +1,73 @@
 :root {
-  /* Warna Utama Akademik */
-  --color-primary: #1e3a8a;
-  --color-primary-hover: #1d4ed8;
-  --color-primary-light: #eff6ff;
-  --color-primary-border: #bfdbfe;
+  /* Palet Wajib: Modern Academic Dashboard – Warm & Minimalist */
+  --color-primary: #31594B;
+  --color-primary-hover: #26473C;
+  --color-primary-light: #EDF2EF;
+  --color-primary-border: #C5D3CA;
 
-  /* Warna Netral */
-  --color-bg: #f8fafc;
-  --color-surface: #ffffff;
-  --color-surface-muted: #f1f5f9;
-  --color-border: #e2e8f0;
-  --color-border-strong: #cbd5e1;
+  --color-accent: #B86E50;
+  --color-accent-hover: #9F5B40;
+  --color-accent-bg: #FBF1EC;
+  --color-accent-border: #E7C7B9;
+
+  --color-secondary: #A9B9A5;
+  --color-secondary-bg: #EFF3EE;
+  --color-secondary-border: #CBD6C8;
+
+  --color-highlight: #C5A56D;
+  --color-highlight-text: #7A5C29;
+  --color-highlight-bg: #FAF5EA;
+  --color-highlight-border: #E5D4B3;
+
+  /* Permukaan & Latar */
+  --color-bg: #F5F3ED;
+  --color-surface: #FFFEFA;
+  --color-surface-muted: #EFECE3;
+  --color-surface-hover: #F7F5EE;
+  --color-border: #E2DDD1;
+  --color-border-strong: #CCC5B6;
 
   /* Teks */
-  --color-text: #0f172a;
-  --color-text-secondary: #475569;
-  --color-text-muted: #64748b;
+  --color-text: #2D352F;
+  --color-text-secondary: #535D56;
+  --color-text-muted: #747E76;
 
-  /* Sidebar */
-  --sidebar-bg: #0f172a;
-  --sidebar-text: #cbd5e1;
-  --sidebar-text-muted: #64748b;
-  --sidebar-hover: #1e293b;
-  --sidebar-active: #1d4ed8;
+  /* Sidebar: Forest Green */
+  --sidebar-bg: #31594B;
+  --sidebar-text: rgba(255, 254, 250, 0.84);
+  --sidebar-text-muted: rgba(255, 254, 250, 0.56);
+  --sidebar-hover: rgba(255, 254, 250, 0.09);
+  --sidebar-active: rgba(255, 254, 250, 0.16);
+  --sidebar-border: rgba(255, 254, 250, 0.12);
   --sidebar-width: 264px;
   --navbar-height: 64px;
 
-  /* Status Semantik */
-  --color-success: #047857;
-  --color-success-bg: #ecfdf5;
-  --color-success-border: #a7f3d0;
+  /* Status Semantik (selaras dengan palet hangat) */
+  --color-success: #2C5E4A;
+  --color-success-bg: #EAF3EE;
+  --color-success-border: #BFD6C9;
 
-  --color-warning: #b45309;
-  --color-warning-bg: #fffbeb;
-  --color-warning-border: #fde68a;
+  --color-warning: #8C6324;
+  --color-warning-bg: #FAF3E3;
+  --color-warning-border: #E6CFA0;
 
-  --color-danger: #b91c1c;
-  --color-danger-bg: #fef2f2;
-  --color-danger-border: #fecaca;
+  --color-danger: #A64435;
+  --color-danger-bg: #FBF0EE;
+  --color-danger-border: #E8C0B8;
 
-  --color-info: #0369a1;
-  --color-info-bg: #f0f9ff;
-  --color-info-border: #bae6fd;
+  --color-info: #31594B;
+  --color-info-bg: #EDF2EF;
+  --color-info-border: #C5D3CA;
 
-  /* Tipografi & Radius */
+  /* Tipografi & Radius (8–12px, tanpa pill) */
   --font-sans: 'Inter', 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
-  --radius-sm: 6px;
-  --radius-md: 8px;
+  --radius-sm: 8px;
+  --radius-md: 10px;
   --radius-lg: 12px;
 
-  /* Bayangan Halus */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 10px 25px -5px rgba(15, 23, 42, 0.1), 0 8px 10px -6px rgba(15, 23, 42, 0.05);
+  /* Bayangan Sangat Halus */
+  --shadow-xs: 0 1px 2px rgba(45, 53, 47, 0.04);
+  --shadow-sm: 0 2px 6px rgba(45, 53, 47, 0.05), 0 1px 2px rgba(45, 53, 47, 0.03);
+  --shadow-md: 0 10px 24px -6px rgba(45, 53, 47, 0.12), 0 4px 10px -4px rgba(45, 53, 47, 0.06);
 }

@@ -1,3 +1,4 @@
+import { AlertTriangle } from 'lucide-react';
 import { Modal } from './Modal';
 
 export function ConfirmDialog({
@@ -31,7 +32,12 @@ export function ConfirmDialog({
         </>
       }
     >
-      <p style={{ margin: 0, color: 'var(--color-text-secondary)' }}>{message}</p>
+      <div className="confirm-dialog-body">
+        <div className="confirm-dialog-icon" aria-hidden="true">
+          <AlertTriangle size={19} />
+        </div>
+        <p style={{ margin: 0, color: 'var(--color-text-secondary)', lineHeight: 1.55 }}>{message}</p>
+      </div>
     </Modal>
   );
 }
